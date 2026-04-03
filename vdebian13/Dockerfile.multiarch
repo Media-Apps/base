@@ -1,0 +1,37 @@
+FROM local/php:debian13
+USER root
+
+LABEL maintainer="ownCloud GmbH <devops@owncloud.com>" \
+  org.opencontainers.image.authors="ownCloud DevOps <devops@owncloud.com>" \
+  org.opencontainers.image.title="ownCloud Base" \
+  org.opencontainers.image.url="https://hub.docker.com/r/owncloud/base" \
+  org.opencontainers.image.source="https://github.com/owncloud-docker/base" \
+  org.opencontainers.image.documentation="https://github.com/owncloud-docker/base"
+
+RUN grep -q '^www-data:' /etc/group || echo 'www-data:x:33:' >> /etc/group && \
+  grep -q '^www-data:' /etc/passwd || echo 'www-data:x:33:0:www-data:/var/www:/bin/bash' >> /etc/passwd && \
+  mkdir -p /home/owncloud /var/www/owncloud /mnt/data/files /mnt/data/config /mnt/data/certs /mnt/data/sessions /var/lock/apache2 /var/run/apache2 /tmp/apache2/run /tmp/apache2/lock /tmp/apache2/log && \
+  touch /etc/environment && \
+  chown -R www-data:root /var/www/owncloud /mnt/data /tmp/apache2 && \
+  chgrp root /home/owncloud /var/run /var/lock/apache2 /var/run/apache2 /etc/environment && \
+  chmod g+w /home/owncloud /var/run /var/lock/apache2 /var/run/apache2 /etc/environment
+
+ADD overlay /
+WORKDIR /var/www/owncloud
+
+RUN mkdir -p /etc/apache2/sites-enabled /opt/php-7.4/etc/php/conf.d && \
+  chmod +x /usr/bin/entrypoint /usr/bin/owncloud /usr/bin/occ /usr/bin/cronjob /usr/bin/healthcheck /usr/bin/init-chown /usr/bin/wait-for-it && \
+  touch /etc/apache2/sites-enabled/default.conf /etc/apache2/sites-enabled/000-default.conf /opt/php-7.4/etc/php/conf.d/90-owncloud.ini && \
+  chown www-data:www-data /etc/apache2/sites-enabled && \
+  chmod 775 /etc/apache2/sites-enabled && \
+  chown www-data:www-data /opt/php-7.4/etc/php/conf.d && \
+  chown www-data:www-data /etc/apache2/sites-enabled/default.conf /etc/apache2/sites-enabled/000-default.conf /opt/php-7.4/etc/php/conf.d/90-owncloud.ini && \
+  chmod 664 /etc/apache2/sites-enabled/default.conf /etc/apache2/sites-enabled/000-default.conf /opt/php-7.4/etc/php/conf.d/90-owncloud.ini
+
+VOLUME ["/mnt/data"]
+EXPOSE 8080
+
+USER www-data
+
+ENTRYPOINT ["/usr/bin/entrypoint"]
+CMD ["/usr/bin/owncloud", "server"]

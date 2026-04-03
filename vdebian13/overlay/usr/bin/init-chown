@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -eo pipefail
+[[ "${DEBUG}" == "true" ]] && set -x
+
+if [[ "$(id -u)" != "0" ]]; then
+  echo "init-chown must run as root" >&2
+  exit 1
+fi
+
+for FILE in $(find /etc/entrypoint.d -iname "*.sh" | sort); do
+  # shellcheck disable=SC1090,SC2086
+  source ${FILE}
+done
+
+if [[ -f /etc/owncloud.d/25-chown.sh ]]; then
+  # shellcheck disable=SC1090
+  source /etc/owncloud.d/25-chown.sh
+else
+  echo "init-chown: /etc/owncloud.d/25-chown.sh not found" >&2
+  exit 1
+fi
+

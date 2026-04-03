@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Minimal TCP wait helper compatible with ownCloud entrypoint usage:
+#   wait-for-it -t SECONDS host:port
+set -euo pipefail
+
+timeout_sec=30
+target=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -t|--timeout)
+      timeout_sec="$2"
+      shift 2
+      ;;
+    -*)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+    *)
+      target="$1"
+      shift
+      ;;
+  esac
+done
+
+if [[ -z "${target}" ]]; then
+  echo "Usage: wait-for-it [-t seconds] host:port" >&2
+  exit 1
+fi
+
+host="${target%:*}"
+port="${target##*:}"
+
+if [[ -z "$host" || -z "$port" || "$host" == "$port" ]]; then
+  echo "Usage: wait-for-it [-t seconds] host:port" >&2
+  exit 1
+fi
+
+end=$((SECONDS + timeout_sec))
+while (( SECONDS < end )); do
+  if (echo >"/dev/tcp/${host}/${port}") >/dev/null 2>&1; then
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "Timeout waiting for ${host}:${port}" >&2
+exit 1
