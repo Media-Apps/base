@@ -1,4 +1,4 @@
-FROM local/php:debian13
+FROM ghcr.io/media-apps/php:debian13
 USER root
 
 LABEL maintainer="ownCloud GmbH <devops@owncloud.com>" \
